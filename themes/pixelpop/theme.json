@@ -1,0 +1,57 @@
+{
+    "description": "Pixelpop - retro comic theme with the m6x11 pixel font",
+    "author": "pixelpop generator; m6x11 font by Daniel Linssen",
+    "website": "https://managore.itch.io/m6x11",
+    "font": "m6x11plus 18",
+    "launcher": {
+        "__comment": "browse_shade: how much to darken the background behind the list (1 = not at all)",
+        "browse_shade": 1
+    },
+    "dialog": {
+        "background": "0xFF9A",
+        "foreground": "0x18C5",
+        "border": "0x18C5",
+        "header": "0xF2AB",
+        "scrollbar": "0xF2AB",
+        "shadow": "0x18C5",
+        "item_standard": "0x18C5",
+        "item_disabled": "0xACD1",
+        "item_message": "0x3BB5"
+    },
+    "launcher_1": {
+        "__comment": "Sunflower bar",
+        "background": "0xFF9A",
+        "foreground": "0x18C5",
+        "list_standard_bg": "transparent",
+        "list_standard_fg": "0x18C5",
+        "list_selected_bg": "0xFE47",
+        "list_selected_fg": "0x18C5"
+    },
+    "launcher_2": {
+        "__comment": "Ink bar",
+        "background": "0xFF9A",
+        "foreground": "0x18C5",
+        "list_standard_bg": "transparent",
+        "list_standard_fg": "0x18C5",
+        "list_selected_bg": "0x18C5",
+        "list_selected_fg": "0xFF9A"
+    },
+    "launcher_3": {
+        "__comment": "Tomato bar",
+        "background": "0xFF9A",
+        "foreground": "0x18C5",
+        "list_standard_bg": "transparent",
+        "list_standard_fg": "0x18C5",
+        "list_selected_bg": "0xF2AB",
+        "list_selected_fg": "0xFFFE"
+    },
+    "launcher_4": {
+        "__comment": "Teal bar",
+        "background": "0xFF9A",
+        "foreground": "0x18C5",
+        "list_standard_bg": "transparent",
+        "list_standard_fg": "0x18C5",
+        "list_selected_bg": "0x2E36",
+        "list_selected_fg": "0x18C5"
+    }
+}

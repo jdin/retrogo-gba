@@ -214,6 +214,31 @@ rg_color_t rg_gui_get_theme_color(const char *section, const char *key, rg_color
     return intval;
 }
 
+int rg_gui_get_theme_number(const char *section, const char *key, int default_value)
+{
+    cJSON *root = section ? cJSON_GetObjectItem(gui.theme_obj, section) : gui.theme_obj;
+    cJSON *obj = cJSON_GetObjectItem(root, key);
+    return cJSON_IsNumber(obj) ? obj->valueint : default_value;
+}
+
+static void apply_theme_font(void)
+{
+    // A theme may name the font it was designed for. It is only applied when the user picks the
+    // theme, so a font chosen afterwards in the options menu is kept across reboots.
+    const char *font_name = cJSON_GetStringValue(cJSON_GetObjectItem(gui.theme_obj, "font"));
+    if (!font_name)
+        return;
+    for (int i = RG_FONT_BASIC_16 + 1; i < RG_FONT_MAX; ++i)
+    {
+        if (strcmp(fonts[i]->name, font_name) == 0)
+        {
+            rg_gui_set_font(i);
+            return;
+        }
+    }
+    RG_LOGW("Theme font '%s' not found!\n", font_name);
+}
+
 rg_image_t *rg_gui_get_theme_image(const char *name)
 {
     char pathbuf[RG_PATH_MAX];
@@ -819,9 +844,12 @@ rg_rect_t rg_gui_draw_dialog(const char *title, const rg_gui_option_t *options, 
     rg_gui_draw_rect(box_x, box_y, box_width, box_height, box_padding, gui.style.box_background, C_NONE);
     rg_gui_draw_rect(box_x - 1, box_y - 1, box_width + 2, box_height + 2, 1, gui.style.box_border, C_NONE);
 
-    // Draw box shadow
-    // rg_gui_draw_rect(box_x + box_width + 4, box_y + box_height, box_width, 4, 0, C_NONE, gui.style.shadow); // Bottom
-    // rg_gui_draw_rect(box_x + box_width, box_y + 4, 4, box_height, 0, C_NONE, gui.style.shadow); // left
+    // Draw box shadow (a hard offset shadow below and right of the border)
+    if (gui.style.shadow != C_NONE)
+    {
+        rg_gui_draw_rect(box_x + 2, box_y + box_height + 1, box_width - 1, 3, 0, C_NONE, gui.style.shadow); // Bottom
+        rg_gui_draw_rect(box_x + box_width + 1, box_y + 2, 3, box_height + 2, 0, C_NONE, gui.style.shadow); // Right
+    }
 
     // Basic scroll indicators are overlayed at the end...
     if (list_top_i > 0)
@@ -1724,6 +1752,7 @@ static rg_gui_event_t theme_cb(rg_gui_option_t *option, rg_gui_event_t event)
         {
             const char *theme = strlen(path) > 0 ? rg_basename(path) : NULL;
             rg_gui_set_theme(theme);
+            apply_theme_font();
             free(path);
             return RG_DIALOG_REDRAW;
         }
