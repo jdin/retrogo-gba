@@ -102,9 +102,15 @@
     {RG_KEY_B,      .num = GPIO_NUM_5,  .pullup = 1, .level = 0},\
     {RG_KEY_X,      .num = GPIO_NUM_21, .pullup = 1, .level = 0},\
     {RG_KEY_Y,      .num = GPIO_NUM_14, .pullup = 1, .level = 0},\
-    {RG_KEY_L,      .num = GPIO_NUM_1,  .pullup = 1, .level = 0},\
+    {RG_KEY_L,      .num = GPIO_NUM_46, .pullup = 1, .level = 0},\
     {RG_KEY_R,      .num = GPIO_NUM_2,  .pullup = 1, .level = 0},\
 }
+
+// Optional volume wheel: a potentiometer between 3V3 and GND with its wiper on GPIO1.
+// It's ignored when nothing is connected (the pin floats), so the menu volume still works without one.
+#define RG_VOLUME_WHEEL_ADC_UNIT    ADC_UNIT_1
+#define RG_VOLUME_WHEEL_ADC_CHANNEL ADC_CHANNEL_0
+#define RG_VOLUME_WHEEL_GPIO        GPIO_NUM_1
 
 
 /****************************************************************************

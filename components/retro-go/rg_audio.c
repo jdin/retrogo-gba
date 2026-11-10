@@ -50,6 +50,7 @@ static struct
     bool muted;
 } audio;
 static rg_audio_counters_t counters;
+static int hw_volume = -1; // Last position of a hardware volume control, -1 if there's none
 
 static const char *SETTING_DRIVER = "AudioDriver";
 static const char *SETTING_DEVICE = "AudioDevice";
@@ -88,6 +89,8 @@ void rg_audio_init(int sampleRate)
 
     audio.filter = (int)rg_settings_get_number(NS_GLOBAL, SETTING_FILTER, 0);
     audio.volume = (int)rg_settings_get_number(NS_GLOBAL, SETTING_VOLUME, 50);
+    if (hw_volume >= 0)
+        audio.volume = hw_volume;
     audio.sampleRate = sampleRate;
     audio.driver = audio.sink->driver;
 
@@ -201,6 +204,22 @@ void rg_audio_set_volume(int percent)
         audio.driver->set_volume(audio.volume);
     rg_settings_set_number(NS_GLOBAL, SETTING_VOLUME, audio.volume);
     RG_LOGI("Volume set to %d%%\n", audio.volume);
+}
+
+// For a hardware volume control polled from another task: it can be called before rg_audio_init (the
+// position is then used as the starting volume) and it doesn't touch the settings, which aren't thread-safe.
+void rg_audio_set_volume_hw(int percent)
+{
+    hw_volume = RG_MIN(RG_MAX(percent, 0), 100);
+    if (!audio.lock || !rg_mutex_take(audio.lock, 100))
+        return;
+    if (audio.driver)
+    {
+        audio.volume = hw_volume;
+        if (audio.driver->set_volume)
+            audio.driver->set_volume(audio.volume);
+    }
+    rg_mutex_give(audio.lock);
 }
 
 bool rg_audio_get_mute(void)

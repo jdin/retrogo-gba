@@ -49,6 +49,12 @@ static bool input_task_running = false;
 static uint32_t gamepad_state = -1; // _Atomic
 static uint32_t gamepad_mapped = 0;
 static rg_battery_t battery_state = {0};
+#if defined(RG_VOLUME_WHEEL_ADC_UNIT) && defined(ESP_PLATFORM)
+#define VOLUME_WHEEL
+static bool volume_wheel_present = false;
+static int volume_wheel_raw = -1;     // Smoothed reading
+static int volume_wheel_applied = -1; // Reading the current volume was set from
+#endif
 
 #define UPDATE_GLOBAL_MAP(keymap)                 \
     for (size_t i = 0; i < RG_COUNT(keymap); ++i) \
@@ -298,12 +304,46 @@ bool rg_input_read_gamepad_raw(uint32_t *out)
     return true;
 }
 
+#ifdef VOLUME_WHEEL
+static bool volume_wheel_detect(void)
+{
+    // A wiper between 3V3 and GND barely moves when we pull it with the ~45k internal resistors,
+    // but a floating pin follows them from rail to rail.
+    gpio_set_pull_mode(RG_VOLUME_WHEEL_GPIO, GPIO_PULLUP_ONLY);
+    rg_usleep(200);
+    int high = _adc_get_raw(RG_VOLUME_WHEEL_ADC_UNIT, RG_VOLUME_WHEEL_ADC_CHANNEL);
+    gpio_set_pull_mode(RG_VOLUME_WHEEL_GPIO, GPIO_PULLDOWN_ONLY);
+    rg_usleep(200);
+    int low = _adc_get_raw(RG_VOLUME_WHEEL_ADC_UNIT, RG_VOLUME_WHEEL_ADC_CHANNEL);
+    gpio_set_pull_mode(RG_VOLUME_WHEEL_GPIO, GPIO_FLOATING);
+    return high - low < 1500;
+}
+
+static void volume_wheel_update(bool force)
+{
+    int raw = _adc_get_raw(RG_VOLUME_WHEEL_ADC_UNIT, RG_VOLUME_WHEEL_ADC_CHANNEL);
+    if (raw < 0)
+        return;
+    volume_wheel_raw = volume_wheel_raw < 0 ? raw : (volume_wheel_raw * 3 + raw) / 4;
+    if (!force && abs(volume_wheel_raw - volume_wheel_applied) < 64)
+        return; // Hysteresis, so that ADC noise doesn't fight the volume set from the menu
+    volume_wheel_applied = volume_wheel_raw;
+    // Small dead zones at both ends, then a squared curve because the output volume is linear
+    int pos = RG_MIN(RG_MAX((volume_wheel_raw - 100) * 100 / (4095 - 200), 0), 100);
+    rg_audio_set_volume_hw(pos * pos / 100);
+}
+#endif
+
 static void input_task(void *arg)
 {
     uint8_t debounce[RG_KEY_COUNT];
     uint32_t local_gamepad_state = 0;
     uint32_t state;
     int64_t next_battery_update = 0;
+#ifdef VOLUME_WHEEL
+    int64_t next_wheel_detect = rg_system_timer() + 1000000;
+    int wheel_counter = 0;
+#endif
 
     // Start the task with debounce history full to allow a button held during boot to be detected
     memset(debounce, 0xFF, sizeof(debounce));
@@ -343,6 +383,22 @@ static void input_task(void *arg)
             battery_state = temp;
             next_battery_update = rg_system_timer() + 2 * 1000000; // update every 2 seconds
         }
+
+#ifdef VOLUME_WHEEL
+        if (rg_system_timer() >= next_wheel_detect)
+        {
+            bool present = volume_wheel_detect();
+            if (present != volume_wheel_present)
+                RG_LOGI("Volume wheel %s.", present ? "connected" : "disconnected");
+            volume_wheel_present = present;
+            next_wheel_detect = rg_system_timer() + 1000000;
+        }
+        else if (volume_wheel_present && ++wheel_counter >= 5) // every 50ms
+        {
+            volume_wheel_update(false);
+            wheel_counter = 0;
+        }
+#endif
 
         rg_task_delay(10);
     }
@@ -418,6 +474,18 @@ void rg_input_init(void)
 #if RG_BATTERY_DRIVER == 1 /* ADC */
     RG_LOGI("Initializing ADC battery driver...");
     _adc_setup_channel(RG_BATTERY_ADC_UNIT, RG_BATTERY_ADC_CHANNEL, ADC_ATTEN_DB_11, true);
+#endif
+
+#ifdef VOLUME_WHEEL
+    _adc_setup_channel(RG_VOLUME_WHEEL_ADC_UNIT, RG_VOLUME_WHEEL_ADC_CHANNEL, ADC_ATTEN_DB_11, false);
+    volume_wheel_present = volume_wheel_detect();
+    if (volume_wheel_present)
+    {
+        for (int i = 0; i < 8; ++i)
+            volume_wheel_update(false);
+        volume_wheel_update(true); // Sets the volume rg_audio_init will start with
+    }
+    RG_LOGI("Volume wheel: %s (raw=%d)", volume_wheel_present ? "present" : "not connected", volume_wheel_raw);
 #endif
 
     // The first read returns bogus data in some drivers, waste it.
