@@ -62,17 +62,29 @@ esptool.py write_flash --flash_size detect 0x0 retro-go_*_esp32-s3-n16r8.img
 | Status LED   | 38   |
 | A / B        | 15 / 5   |
 | X / Y        | 21 / 14  |
-| L / R        | 1 / 2    |
+| L / R        | 46 / 2   |
 | SELECT / START | 16 / 17 |
 | MENU / OPTION  | 18 / 8  |
 | D-Pad (ADC)  | ADC1 CH5 (up/down), ADC1 CH6 (left/right) |
 | Battery      | ADC1 CH3 |
+| Volume wheel (optional) | ADC1 CH0 (GPIO1) |
 
 Buttons are active low with internal pull-ups.
 
 X/Y/L/R are only read by `snes9x` (all four) and `gbsp`/GBA (L and R only). Every other app
 uses the 10 button Odroid-GO layout and ignores them, so they may be left unpopulated if you
 do not care about SNES or GBA shoulder buttons.
+
+L used to be on GPIO1. It moved to GPIO46 (a strapping pin, but harmless for a button to GND: it
+only matters together with GPIO0 held low for download mode) so that GPIO1, the last free ADC1
+input, could read a volume wheel.
+
+The volume wheel is a potentiometer (e.g. a Game Boy Advance replacement volume wheel, or any
+10k-50k pot) with its ends on 3V3 and GND and its wiper on GPIO1. It's optional: the input task
+pulls the pin up and down once a second, and a pin that follows the pulls from rail to rail is
+treated as unconnected, so the menu volume works as usual without one. When it's present, the
+wheel sets the volume at boot and whenever it's turned (with hysteresis, so the menu volume can
+still be used in between). The wheel's volume isn't written to the settings file.
 
 ## Display troubleshooting
 

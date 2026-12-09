@@ -131,6 +131,7 @@ typedef struct {
     int height;
     theme_t themes[4];
     theme_t *theme;
+    int browse_shade;
     uint32_t idle_counter;
     uint32_t joystick;
     bool http_lock; // FIXME: should be a mutex...

@@ -226,6 +226,9 @@ void gui_update_theme(void)
     gui.themes[3].list.selected_bg = rg_gui_get_theme_color("launcher_4", "list_selected_bg", C_WHITE);
     gui.themes[3].list.selected_fg = rg_gui_get_theme_color("launcher_4", "list_selected_fg", C_BLACK);
 
+    // How much the background is darkened behind the file list (1 = not at all)
+    gui.browse_shade = RG_MIN(RG_MAX(rg_gui_get_theme_number("launcher", "browse_shade", 4), 1), 8);
+
     // Flush our image cache to make sure the new images are loaded next time
     for (size_t i = 0; i < gui.tabs_count; ++i)
     {
@@ -384,7 +387,7 @@ void gui_redraw(void)
     }
     else if (gui.browse)
     {
-        gui_draw_background(tab, 4);
+        gui_draw_background(tab, gui.browse_shade > 1 ? gui.browse_shade : 0);
         gui_draw_header(tab, 0);
         gui_draw_status(tab);
         gui_draw_list(tab);

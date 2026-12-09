@@ -26,7 +26,7 @@ A theme is a folder placed in `sd:/retro-go/themes` containing the following fil
 | `preview.png` | PNG 160x120 | Theme preview to be displayed in the theme selector | No |
 | `background.png` | PNG 320x240 | Launcher's default background | No |
 | `background_<tab_name>.png` | PNG 320x240 | Launcher's per-tab backgrounds | No |
-| `banner_<tab_name>.png` | PNG 272x24 | Launcher's per-tab banners | No |
+| `banner_<tab_name>.png` | PNG 272x24 (up to 272x42) | Launcher's per-tab banners. Banners taller than 26px reach the status line in list mode | No |
 | `logo_<tab_name>.png` | PNG 46x50 | Launcher's per-tab logos | No |
 
 
@@ -38,6 +38,16 @@ All fields are optional but it is not recommended to omit individual values beca
 
 Colors are RGB565 and can be represented as integers or hex strings. The special value `transparent` is also accepted in some places.
 
+Besides the color sections, these optional keys are supported:
+
+| Key | Description |
+|--|--|
+| `font` | Name of a built-in font (as shown in Options → Font type, e.g. `"m6x11plus 18"`). It is applied when the user selects the theme; the user can still change the font afterwards. |
+| `launcher.browse_shade` | How much the launcher darkens the background behind the game list, from `1` (not at all, good for light backgrounds) to `8`. Default `4`. |
+| `dialog.shadow` | Color of a hard 3px drop shadow under dialogs, or `none`. |
+
+See [themes/pixelpop](/themes/pixelpop/) for a theme that uses all of them.
+
 <details>
   <summary>View example theme.json</summary>
 
@@ -46,6 +56,10 @@ Colors are RGB565 and can be represented as integers or hex strings. The special
     "description": "Default Retro-Go Theme",
     "website": "https://github.com/ducalex/retro-go/",
     "author": "ducalex",
+    "font": "VeraBold 11",
+    "launcher": {
+        "browse_shade": 4
+    },
     "dialog": {
         "__comment": "This section contains global dialog colors",
         "background": "0x0010",

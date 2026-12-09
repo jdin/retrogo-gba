@@ -48,7 +48,7 @@
 #define RG_SCREEN_BACKLIGHT         1
 #define RG_SCREEN_WIDTH             320
 #define RG_SCREEN_HEIGHT            240
-#define RG_SCREEN_ROTATION          3   // Possible values are 0-7 (you'll have to experiment)
+#define RG_SCREEN_ROTATION          5   // Possible values are 0-7 (you'll have to experiment); 5 = 3 turned 180 degrees
 #define RG_SCREEN_RGB_BGR           0   // Possible values are 0-1 (change if colors are bad)
 #define RG_SCREEN_PIXEL_FORMAT      0   // Possible values are 0=565_BE, 1=565_LE
 #define RG_SCREEN_VISIBLE_AREA      {0, 0, 0, 0} // left, top, right, bottom
@@ -102,9 +102,15 @@
     {RG_KEY_B,      .num = GPIO_NUM_5,  .pullup = 1, .level = 0},\
     {RG_KEY_X,      .num = GPIO_NUM_21, .pullup = 1, .level = 0},\
     {RG_KEY_Y,      .num = GPIO_NUM_14, .pullup = 1, .level = 0},\
-    {RG_KEY_L,      .num = GPIO_NUM_1,  .pullup = 1, .level = 0},\
+    {RG_KEY_L,      .num = GPIO_NUM_46, .pullup = 1, .level = 0},\
     {RG_KEY_R,      .num = GPIO_NUM_2,  .pullup = 1, .level = 0},\
 }
+
+// Optional volume wheel: a potentiometer between 3V3 and GND with its wiper on GPIO1.
+// It's ignored when nothing is connected (the pin floats), so the menu volume still works without one.
+#define RG_VOLUME_WHEEL_ADC_UNIT    ADC_UNIT_1
+#define RG_VOLUME_WHEEL_ADC_CHANNEL ADC_CHANNEL_0
+#define RG_VOLUME_WHEEL_GPIO        GPIO_NUM_1
 
 
 /****************************************************************************
